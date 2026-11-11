@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -69,58 +70,58 @@ func Create(text string)(err error){
 		UpdatedAt:  time.Now(),
 	}
 	Mytodo = append(Mytodo, *todo)
-	
+	SaveFile()
 	id_counter++
 	
 	return err
 }
 
+func Read() []Todo{
+	LoadFile()
+	return Mytodo
+}
+
 func Update(id int , text string){
-
-	file, _ := os.OpenFile(
-		"todo.json",
-		os.O_CREATE|os.O_WRONLY|os.O_TRUNC,
-		0644,
-	)
-
-	defer file.Close()
-	
-	err := json.NewDecoder(file).Decode(&Mytodo)
-
-	ErrorHandler("error" , err)
-
+	LoadFile()
 	for i := range Mytodo{
 		if Mytodo[i].Id == id{
 			Mytodo[i].Description = text
-			err := json.NewEncoder(file).Encode(&Mytodo)
-			ErrorHandler("error",err)
+			defer SaveFile()
+			// ErrorHandler("error",err)
 			fmt.Println("Update sucssefully")
 			return 
 		}
 	}	
 }
+
+func Delete(id int){
+	LoadFile()
+	defer SaveFile()
+	for i := range Mytodo{
+		if Mytodo[i].Id == id{
+			Mytodo = append(Mytodo[:i], Mytodo[i+1:]... )
+		}
+	}	
+}
 	
-
-
-func CreateJsonFile() {
-    global_file, err := os.OpenFile("todo.json", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
-    if err != nil {
-        fmt.Println(err)
-        return
+func LoadFile() error{
+	global_file, err := os.Open("todo.json")
+ 	if err != nil {
+	        return fmt.Errorf("%v" , err)
     }
-    defer global_file.Close()
+	defer global_file.Close()
 
+	return json.NewDecoder(global_file).Decode(&Mytodo)
+}
 
-    cttojson, err := json.Marshal(Mytodo)
-    if err != nil {
-        fmt.Println(err)
-        return
-    }
+func SaveFile() error{
+ 	global_file, err := os.OpenFile("todo.json", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+  	if err != nil {
+   		return fmt.Errorf("%v" , err)
+	}
+	defer global_file.Close()
 
-    _, err = global_file.Write(cttojson)
-    if err != nil {
-        fmt.Println(err)
-    }
+	return json.NewEncoder(global_file).Encode(Mytodo)
 }
 
 func UserInput() error{
@@ -140,12 +141,28 @@ func UserInput() error{
 		switch input[1] {
 			case "add":
 				if len(input[1]) != 0 {
-					err := Create(input[1])
+					err := Create(input[2])
 					ErrorHandler("unsucssefully" , err)
 				}
 				fmt.Println("Sucssefully Created")
 			case "update":
-			
+				if len(input[2]) >= 0 {
+					id , _ := strconv.Atoi(input[2])
+					Update(id , input[3])
+				}
+				fmt.Println("Sucssefully Updated")
+			case "delete":
+				if len(input[2])>= 0{
+					id , _ := strconv.Atoi(input[2])
+					Delete(id)
+				}
+				fmt.Println("Sucssefully Deleted")
+			case "list":
+				if len(input) == 2 {
+					fmt.Println(Read())
+				}
+			case "exit":
+				return nil
 		}
 		
 
@@ -156,9 +173,17 @@ func UserInput() error{
 }
 
 func main(){
-	
-	Create("test")
-	CreateJsonFile()
-
-
+	UserInput()
 }
+/*
+ update , update func to better *
+ create delete func *
+ create readfile *
+
+ better load and save file *
+
+ create read with filter
+ create change todo mark
+ compelete user input~
+ test project ~
+ */
