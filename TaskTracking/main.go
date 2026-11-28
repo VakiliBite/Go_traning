@@ -25,11 +25,20 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"slices"
 )
 
 type Status int
 
 var id_counter int
+
+func IdUpdater(){
+	var get_last_id []int
+	for i :=range Mytodo{
+		get_last_id = append(get_last_id, Mytodo[i].Id)
+	}
+	id_counter = slices.Max(get_last_id) + 1
+}
 
 const(
 	// todo، in-progress، done
@@ -40,7 +49,7 @@ const(
 
 var statusses = map[Status]string {
 	in_todo : "todo",
-	in_progress : "in_progress",
+	in_progress : "in-progress",
 	done : "done",
 }
 
@@ -137,31 +146,40 @@ func UserInput() error{
 		if input[0] != "task-cli"{
 			return fmt.Errorf("prefix invalid! %v" , input[0])
 		}
-
-		switch input[1] {
-			case "add":
+		switch  {
+			
+			case input[1]=="add":
 				if len(input[1]) != 0 {
 					err := Create(input[2])
 					ErrorHandler("unsucssefully" , err)
 				}
 				fmt.Println("Sucssefully Created")
-			case "update":
+			case input[1]== "update":
 				if len(input[2]) >= 0 {
 					id , _ := strconv.Atoi(input[2])
 					Update(id , input[3])
 				}
 				fmt.Println("Sucssefully Updated")
-			case "delete":
+			case input[1]=="delete":
 				if len(input[2])>= 0{
 					id , _ := strconv.Atoi(input[2])
 					Delete(id)
 				}
 				fmt.Println("Sucssefully Deleted")
-			case "list":
+			case input[1]=="list":
 				if len(input) == 2 {
 					fmt.Println(Read())
 				}
-			case "exit":
+				if len(input) == 3 {
+					fmt.Println(ReadFilter(input[2]))
+				}
+			case strings.HasPrefix(input[1] , "mark-"):
+				if len(input) == 3{
+					id , _ := strconv.Atoi(input[2])
+					status := strings.TrimPrefix(input[1] , "mark-")
+					ChangeFilter(id , status)
+				}
+			case input[1]=="exit":
 				return nil
 		}
 		
@@ -172,7 +190,44 @@ func UserInput() error{
 	return nil
 }
 
+func ReadFilter(filter string) []Todo{
+	var list_todos []Todo
+	var save_key Status
+	for key , value:= range statusses{
+		if value == filter{
+			save_key = key
+		}
+	}
+	for i := range Mytodo{
+		if Mytodo[i].Status == save_key{
+			list_todos = append(list_todos, Mytodo[i])
+		}
+	}
+	return list_todos
+}
+
+func ChangeFilter(id int , filter string){
+	var save_key Status
+	for key , value:= range statusses{
+		if value == filter{
+			save_key = key
+		}
+	}
+	for i := range Mytodo{
+		if Mytodo[i].Id == id{
+			Mytodo[i].Status = save_key
+			Mytodo[i].UpdatedAt = time.Now()
+	
+			fmt.Printf("%v task mark is changed!" , id)
+		}
+	}
+	defer SaveFile()
+	
+}
+
 func main(){
+	LoadFile()
+	IdUpdater()
 	UserInput()
 }
 /*
@@ -182,8 +237,9 @@ func main(){
 
  better load and save file *
 
- create read with filter
- create change todo mark
- compelete user input~
- test project ~
+ create read with filter *
+ create change todo mark *
+ compelete user input *
+ test project *
+  get little update
  */
